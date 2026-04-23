@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BIG DADDY — Stealth Messenger</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --surface: #111111;
+    --surface2: #1a1a1a;
+    --border: #222222;
+    --accent: #00ff88;
+    --accent2: #ff3366;
+    --text: #f0f0f0;
+    --muted: #555;
+    --mono: 'Space Mono', monospace;
+    --sans: 'Syne', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Noise overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.4;
+  }
+
+  .container {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Header */
+  header {
+    display: flex;
+    align-items: flex-end;
+    gap: 16px;
+    margin-bottom: 48px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 24px;
+  }
+
+  .logo {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    color: var(--accent);
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border: 1px solid var(--accent);
+    line-height: 1;
+  }
+
+  header h1 {
+    font-family: var(--sans);
+    font-weight: 800;
+    font-size: 22px;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+
+  header .subtitle {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.12em;
+    margin-left: auto;
+    text-transform: uppercase;
+  }
+
+  /* Status bar */
+  #status-bar {
+    display: none;
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 10px 16px;
+    border-radius: 4px;
+    margin-bottom: 24px;
+    border-left: 3px solid;
+    animation: slideIn 0.2s ease;
+  }
+  #status-bar.success { background: #001a0d; border-color: var(--accent); color: var(--accent); }
+  #status-bar.error   { background: #1a000a; border-color: var(--accent2); color: var(--accent2); }
+  #status-bar.info    { background: #0d0d1a; border-color: #4488ff; color: #4488ff; }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Sections */
+  .section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 20px;
+    overflow: hidden;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+  }
+
+  .section-num {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--accent);
+    background: #001a0d;
+    border: 1px solid var(--accent);
+    padding: 2px 7px;
+    border-radius: 2px;
+  }
+
+  .section-title {
+    font-weight: 600;
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .section-body { padding: 20px; }
+
+  /* Form elements */
+  label {
+    display: block;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  input[type="text"],
+  input[type="url"],
+  input[type="number"],
+  textarea,
+  select {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13px;
+    padding: 10px 14px;
+    outline: none;
+    transition: border-color 0.15s;
+    -webkit-appearance: none;
+  }
+
+  input:focus, textarea:focus, select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(0,255,136,0.06);
+  }
+
+  textarea { resize: vertical; min-height: 80px; line-height: 1.6; }
+
+  select option { background: var(--bg); }
+
+  .field { margin-bottom: 16px; }
+  .field:last-child { margin-bottom: 0; }
+
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 520px) { .row { grid-template-columns: 1fr; } }
+
+  /* Message pool */
+  #messages-container .msg-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 8px;
+    align-items: flex-start;
+  }
+
+  #messages-container .msg-row textarea {
+    min-height: 52px;
+    flex: 1;
+  }
+
+  .btn-icon {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 4px;
+    width: 36px;
+    height: 36px;
+    cursor: pointer;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .btn-icon:hover { border-color: var(--accent2); color: var(--accent2); }
+
+  #add-msg-btn {
+    font-family: var(--mono);
+    font-size: 11px;
+    background: none;
+    border: 1px dashed var(--border);
+    color: var(--muted);
+    border-radius: 4px;
+    padding: 8px 16px;
+    cursor: pointer;
+    width: 100%;
+    letter-spacing: 0.1em;
+    transition: all 0.15s;
+    margin-top: 4px;
+  }
+  #add-msg-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* Cooldown pills */
+  .cooldown-group {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .cooldown-pill {
+    position: relative;
+  }
+  .cooldown-pill input[type="radio"] {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+  }
+  .cooldown-pill label {
+    display: block;
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    padding: 8px 20px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    cursor: pointer;
+    color: var(--muted);
+    transition: all 0.15s;
+    margin: 0;
+  }
+  .cooldown-pill input:checked + label {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(0,255,136,0.06);
+  }
+  .cooldown-pill label:hover { border-color: #444; color: var(--text); }
+
+  /* Primary button */
+  .btn-primary {
+    width: 100%;
+    padding: 14px;
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 4px;
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.15s;
+    margin-top: 8px;
+    position: relative;
+    overflow: hidden;
+  }
+  .btn-primary:hover { background: #00e87a; transform: translateY(-1px); }
+  .btn-primary:active { transform: translateY(0); }
+  .btn-primary:disabled { background: #222; color: var(--muted); cursor: not-allowed; transform: none; }
+
+  .btn-secondary {
+    padding: 10px 20px;
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 4px;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-secondary:hover { border-color: var(--text); color: var(--text); }
+
+  .btn-danger {
+    padding: 10px 20px;
+    background: none;
+    border: 1px solid #330011;
+    color: #ff3366;
+    border-radius: 4px;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-danger:hover { background: #1a0008; border-color: var(--accent2); }
+
+  /* Log table */
+  #log-container {
+    overflow-x: auto;
+  }
+
+  .log-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--mono);
+    font-size: 11px;
+  }
+
+  .log-table th {
+    text-align: left;
+    padding: 8px 12px;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-weight: 400;
+    white-space: nowrap;
+  }
+
+  .log-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid #161616;
+    color: #aaa;
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .log-table tr:last-child td { border-bottom: none; }
+  .log-table tr:hover td { background: var(--surface2); color: var(--text); }
+
+  .tag-sent {
+    display: inline-block;
+    padding: 2px 8px;
+    background: #001a0d;
+    color: var(--accent);
+    border: 1px solid #003320;
+    border-radius: 2px;
+    font-size: 10px;
+  }
+
+  .empty-log {
+    text-align: center;
+    padding: 32px;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.1em;
+  }
+
+  /* Log toolbar */
+  .log-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+
+  .log-toolbar input {
+    flex: 1;
+    min-width: 140px;
+    padding: 8px 12px;
+    font-size: 12px;
+  }
+
+  /* Spinner */
+  .spinner {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border: 2px solid rgba(0,0,0,0.3);
+    border-top-color: #000;
+    border-radius: 50%;
+    animation: spin 0.6s linear infinite;
+    vertical-align: middle;
+    margin-right: 8px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Hint text */
+  .hint {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 6px;
+    letter-spacing: 0.06em;
+  }
+
+  /* Connected indicator */
+  .dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--muted);
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+  .dot.online { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+
+  #sessions-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .session-tag {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 4px 10px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    color: #aaa;
+  }
+  .session-tag.active { border-color: #003320; color: var(--accent); background: #001208; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="logo">BD</div>
+    <h1>Stealth Messenger</h1>
+    <span class="subtitle">BIG DADDY V4</span>
+  </header>
+
+  <div id="status-bar"></div>
+
+  <!-- STEP 1: Server URL -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-num">01</span>
+      <span class="section-title">Server Connection</span>
+      <span id="conn-dot" class="dot" style="margin-left:auto"></span>
+      <span id="conn-label" style="font-family:var(--mono);font-size:10px;color:var(--muted)">NOT CONNECTED</span>
+    </div>
+    <div class="section-body">
+      <div class="field">
+        <label>Heroku App URL</label>
+        <div style="display:flex;gap:8px">
+          <input type="url" id="server-url" placeholder="https://your-app.herokuapp.com" />
+          <button class="btn-secondary" onclick="connect()">Connect</button>
+        </div>
+        <p class="hint">Enter your BIGDADDY server URL then click Connect to load active sessions.</p>
+      </div>
+      <div class="field" id="sessions-field" style="display:none">
+        <label>Active Sessions</label>
+        <div id="sessions-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 2: Target & Sender -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-num">02</span>
+      <span class="section-title">Target & Sender</span>
+    </div>
+    <div class="section-body">
+      <div class="row">
+        <div class="field">
+          <label>Target Number</label>
+          <input type="text" id="target" placeholder="2348012345678" />
+          <p class="hint">Digits only, include country code.</p>
+        </div>
+        <div class="field">
+          <label>Sender Session (optional)</label>
+          <input type="text" id="sender-number" placeholder="Auto-pick" />
+          <p class="hint">Leave blank to auto-select.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 3: Message Pool -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-num">03</span>
+      <span class="section-title">Message Pool</span>
+    </div>
+    <div class="section-body">
+      <p class="hint" style="margin-bottom:14px">One message is picked at random each time. Add multiple for variety.</p>
+      <div id="messages-container"></div>
+      <button id="add-msg-btn" onclick="addMessage()">+ Add Message</button>
+    </div>
+  </div>
+
+  <!-- STEP 4: Cooldown -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-num">04</span>
+      <span class="section-title">Cooldown</span>
+    </div>
+    <div class="section-body">
+      <label>Minutes between sends</label>
+      <div class="cooldown-group">
+        <div class="cooldown-pill">
+          <input type="radio" name="cooldown" id="cd2" value="2" checked>
+          <label for="cd2">2 MIN</label>
+        </div>
+        <div class="cooldown-pill">
+          <input type="radio" name="cooldown" id="cd5" value="5">
+          <label for="cd5">5 MIN</label>
+        </div>
+        <div class="cooldown-pill">
+          <input type="radio" name="cooldown" id="cd6" value="6">
+          <label for="cd6">6 MIN</label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Send Button -->
+  <button class="btn-primary" id="send-btn" onclick="sendMessage()">
+    Send Stealth Message
+  </button>
+
+  <!-- STEP 5: Log -->
+  <div class="section" style="margin-top:32px">
+    <div class="section-header">
+      <span class="section-num">05</span>
+      <span class="section-title">Send Log</span>
+      <div style="margin-left:auto;display:flex;gap:8px">
+        <button class="btn-secondary" onclick="loadLog()" style="padding:6px 14px;font-size:10px">Refresh</button>
+        <button class="btn-danger" onclick="clearLog()" style="padding:6px 14px;font-size:10px">Clear</button>
+      </div>
+    </div>
+    <div class="section-body" style="padding:16px 20px">
+      <div class="log-toolbar">
+        <input type="text" id="log-filter" placeholder="Filter by target number..." oninput="filterLog()" style="max-width:260px" />
+        <span id="log-count" style="font-family:var(--mono);font-size:11px;color:var(--muted);margin-left:auto"></span>
+      </div>
+      <div id="log-container">
+        <div class="empty-log">— Connect to server to load log —</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  let baseUrl = '';
+  let allLogs = [];
+
+  // ── Init ─────────────────────────────────────────────────────────────────
+  addMessage(); // start with one empty message field
+
+  function getUrl() {
+    return (document.getElementById('server-url').value || '').replace(/\/$/, '');
+  }
+
+  function status(msg, type = 'info') {
+    const bar = document.getElementById('status-bar');
+    bar.textContent = msg;
+    bar.className = type;
+    bar.style.display = 'block';
+    if (type === 'success') setTimeout(() => { bar.style.display = 'none'; }, 4000);
+  }
+
+  // ── Connect ───────────────────────────────────────────────────────────────
+  async function connect() {
+    const url = getUrl();
+    if (!url) return status('Enter a server URL first.', 'error');
+    baseUrl = url;
+    status('Connecting...', 'info');
+
+    try {
+      const res = await fetch(`${baseUrl}/api/sessions`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+
+      const sessions = data.sessions || [];
+      const dot = document.getElementById('conn-dot');
+      const label = document.getElementById('conn-label');
+      dot.className = 'dot online';
+      label.textContent = `${sessions.length} SESSION${sessions.length !== 1 ? 'S' : ''} ACTIVE`;
+      label.style.color = 'var(--accent)';
+
+      const list = document.getElementById('sessions-list');
+      list.innerHTML = '';
+      if (sessions.length > 0) {
+        sessions.forEach(s => {
+          const tag = document.createElement('div');
+          tag.className = `session-tag${s.isConnected ? ' active' : ''}`;
+          tag.textContent = s.phoneNumber;
+          tag.title = `Mode: ${s.mode} | Status: ${s.isConnected ? 'connected' : 'disconnected'}`;
+          list.appendChild(tag);
+        });
+        document.getElementById('sessions-field').style.display = 'block';
+      }
+
+      status(`Connected — ${sessions.length} active session(s) found.`, 'success');
+      loadLog();
+    } catch (e) {
+      status(`Connection failed: ${e.message}`, 'error');
+      document.getElementById('conn-dot').className = 'dot';
+      document.getElementById('conn-label').textContent = 'FAILED';
+      document.getElementById('conn-label').style.color = 'var(--accent2)';
+    }
+  }
+
+  // ── Message pool ─────────────────────────────────────────────────────────
+  function addMessage(value = '') {
+    const container = document.getElementById('messages-container');
+    const row = document.createElement('div');
+    row.className = 'msg-row';
+    row.innerHTML = `
+      <textarea class="msg-input" placeholder="Type a message...">${value}</textarea>
+      <button class="btn-icon" onclick="removeMessage(this)" title="Remove">×</button>
+    `;
+    container.appendChild(row);
+  }
+
+  function removeMessage(btn) {
+    const rows = document.querySelectorAll('.msg-row');
+    if (rows.length <= 1) return status('Need at least one message.', 'error');
+    btn.closest('.msg-row').remove();
+  }
+
+  function getMessages() {
+    return Array.from(document.querySelectorAll('.msg-input'))
+      .map(t => t.value.trim())
+      .filter(Boolean);
+  }
+
+  // ── Send ─────────────────────────────────────────────────────────────────
+  async function sendMessage() {
+    if (!baseUrl) return status('Connect to your server first.', 'error');
+
+    const target = document.getElementById('target').value.replace(/\D/g, '');
+    if (!target || target.length < 7) return status('Enter a valid target number.', 'error');
+
+    const messages = getMessages();
+    if (messages.length === 0) return status('Add at least one message.', 'error');
+
+    const cooldown = document.querySelector('input[name="cooldown"]:checked').value;
+    const senderNumber = document.getElementById('sender-number').value.replace(/\D/g, '') || undefined;
+
+    const btn = document.getElementById('send-btn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span>Sending...';
+
+    try {
+      const body = { target, messages, cooldown: Number(cooldown) };
+      if (senderNumber) body.senderNumber = senderNumber;
+
+      const res = await fetch(`${baseUrl}/sendmessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+
+      const data = await res.json();
+
+      if (res.status === 429) {
+        status(`⏱ Cooldown active — wait ${data.cooldownRemaining}s before sending again.`, 'error');
+      } else if (!data.success) {
+        status(`❌ ${data.error}`, 'error');
+      } else {
+        status(`✓ Sent from ${data.sender} → ${data.target} | "${data.messageSent.slice(0,40)}..."`, 'success');
+        setTimeout(loadLog, 1500);
+      }
+    } catch (e) {
+      status(`Request failed: ${e.message}`, 'error');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = 'Send Stealth Message';
+    }
+  }
+
+  // ── Log ──────────────────────────────────────────────────────────────────
+  async function loadLog() {
+    if (!baseUrl) return;
+    try {
+      const res = await fetch(`${baseUrl}/sendmessage/log`);
+      const data = await res.json();
+      allLogs = (data.sends || []).reverse(); // newest first
+      renderLog(allLogs);
+    } catch (e) {
+      // silent fail — server might not be ready
+    }
+  }
+
+  function renderLog(logs) {
+    const container = document.getElementById('log-container');
+    const count = document.getElementById('log-count');
+    count.textContent = `${logs.length} ENTR${logs.length !== 1 ? 'IES' : 'Y'}`;
+
+    if (logs.length === 0) {
+      container.innerHTML = '<div class="empty-log">— No sends recorded yet —</div>';
+      return;
+    }
+
+    const rows = logs.map(l => `
+      <tr>
+        <td>${formatTime(l.sentAt)}</td>
+        <td>${l.sender || '—'}</td>
+        <td>${l.target || '—'}</td>
+        <td title="${escHtml(l.message)}">${escHtml(l.message?.slice(0,36) || '—')}${l.message?.length > 36 ? '…' : ''}</td>
+        <td><span class="tag-sent">${l.status || 'sent'}</span></td>
+      </tr>
+    `).join('');
+
+    container.innerHTML = `
+      <table class="log-table">
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>From</th>
+            <th>To</th>
+            <th>Message</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+    `;
+  }
+
+  function filterLog() {
+    const q = document.getElementById('log-filter').value.replace(/\D/g, '');
+    const filtered = q ? allLogs.filter(l => (l.target || '').includes(q) || (l.sender || '').includes(q)) : allLogs;
+    renderLog(filtered);
+  }
+
+  async function clearLog() {
+    if (!baseUrl) return status('Not connected.', 'error');
+    if (!confirm('Clear the entire send log?')) return;
+    try {
+      await fetch(`${baseUrl}/sendmessage/log`, { method: 'DELETE' });
+      allLogs = [];
+      renderLog([]);
+      status('Log cleared.', 'success');
+    } catch (e) {
+      status(`Failed: ${e.message}`, 'error');
+    }
+  }
+
+  // ── Utils ─────────────────────────────────────────────────────────────────
+  function formatTime(iso) {
+    if (!iso) return '—';
+    const d = new Date(iso);
+    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+      + ' ' + d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+  }
+
+  function escHtml(str) {
+    return (str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  // ── Enter key on URL field ────────────────────────────────────────────────
+  document.getElementById('server-url').addEventListener('keydown', e => {
+    if (e.key === 'Enter') connect();
+  });
+</script>
+</body>
+</html>
